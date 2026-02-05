@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Translation App</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            max-width: 900px; margin: 20px auto; padding: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+        }
+        h1 { text-align: center; color: white; margin-bottom: 30px; }
+        .container { background: white; border-radius: 20px; padding: 30px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+        textarea { 
+            width: 100%; min-height: 150px; padding: 20px; border: 2px solid #ddd; border-radius: 10px; 
+            font-size: 16px; resize: vertical; font-family: inherit;
+        }
+        textarea:focus { outline: none; border-color: #4285f4; }
+        .lang-selects { display: flex; gap: 15px; margin: 20px 0; }
+        select { 
+            flex: 1; padding: 15px; border: 2px solid #ddd; border-radius: 10px; font-size: 16px; background: white;
+            cursor: pointer;
+        }
+        select:focus { outline: none; border-color: #4285f4; }
+        button { 
+            padding: 15px 30px; border: none; border-radius: 10px; font-size: 16px; cursor: pointer; 
+            background: #4285f4; color: white; margin: 10px 5px; transition: background 0.3s;
+        }
+        button:hover { background: #3367d6; }
+        button:active { transform: scale(0.98); }
+        #output { 
+            min-height: 150px; padding: 20px; border: 2px solid #4285f4; border-radius: 10px; 
+            background: #f8f9ff; font-size: 16px; white-space: pre-wrap; margin: 20px 0;
+        }
+        .controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+        @media (max-width: 600px) { .lang-selects { flex-direction: column; } }
+    </style>
+</head>
+<body>
+    <h1>🌐 Smart Translator</h1>
+    <div class="container">
+        <textarea id="inputText" placeholder="Enter text here... (supports auto-detection)"></textarea>
+        
+        <div class="lang-selects">
+            <select id="sourceLang">
+                <option value="auto">🌍 Auto-detect</option>
+                <option value="en">🇺🇸 English</option>
+                <option value="hi">🇮🇳 Hindi</option>
+                <option value="fr">🇫🇷 French</option>
+                <option value="es">🇪🇸 Spanish</option>
+                <option value="de">🇩🇪 German</option>
+                <option value="it">🇮🇹 Italian</option>
+                <option value="pt">🇵🇹 Portuguese</option>
+                <option value="ru">🇷🇺 Russian</option>
+                <option value="ja">🇯🇵 Japanese</option>
+                <option value="ko">🇰🇷 Korean</option>
+                <option value="ar">🇸🇦 Arabic</option>
+                <option value="zh">🇨🇳 Chinese</option>
+            </select>
+            <select id="targetLang">
+                <option value="en">🇺🇸 English</option>
+                <option value="hi">🇮🇳 Hindi</option>
+                <option value="fr">🇫🇷 French</option>
+                <option value="es">🇪🇸 Spanish</option>
+                <option value="de">🇩🇪 German</option>
+                <option value="it">🇮🇹 Italian</option>
+                <option value="pt">🇵🇹 Portuguese</option>
+                <option value="ru">🇷🇺 Russian</option>
+                <option value="ja">🇯🇵 Japanese</option>
+                <option value="ko">🇰🇷 Korean</option>
+                <option value="ar">🇸🇦 Arabic</option>
+                <option value="zh">🇨🇳 Chinese</option>
+            </select>
+        </div>
+        
+        <button id="translateBtn">🔄 Translate Now</button>
+        
+        <div id="output">Translation will appear here...</div>
+        
+        <div class="controls">
+            <button id="copyBtn">📋 Copy</button>
+            <button id="speakBtn">🔊 Speak</button>
+            <button id="clearBtn">🗑️ Clear</button>
+        </div>
+    </div>
+
+    <script>
+        // Translation function using free Google API (unofficial, reliable)
+        async function translateText(text, sourceLang, targetLang) {
+            try {
+                const encodedText = encodeURIComponent(text);
+                const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sourceLang}&tl=${targetLang}&dt=t&q=${encodedText}`;
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Network error');
+                const data = await response.json();
+                // Parse nested array structure
+                if (data && Array.isArray(data[0])) {
+                    return data[0].map(([trans]) => trans).join('');
+                }
+                throw new Error('Invalid response');
+            } catch (error) {
+                console.error('Translation error:', error);
+                return '❌ Translation failed. Check internet or try again.';
+            }
+        }
+
+        // DOM elements
+        const inputText = document.getElementById('inputText');
+        const sourceLang = document.getElementById('sourceLang');
+        const targetLang = document.getElementById('targetLang');
+        const translateBtn = document.getElementById('translateBtn');
+        const output = document.getElementById('output');
+        const copyBtn = document.getElementById('copyBtn');
+        const speakBtn = document.getElementById('speakBtn');
+        const clearBtn = document.getElementById('clearBtn');
+
+        // Translate button event
+        translateBtn.addEventListener('click', async () => {
+            const text = inputText.value.trim();
+            if (!text) {
+                output.textContent = '⚠️ Please enter some text first.';
+                return;
+            }
+            output.textContent = '⏳ Translating...';
+            translateBtn.disabled = true;
+            translateBtn.textContent = '⏳ Translating...';
+            const sl = sourceLang.value;
+            const tl = targetLang.value;
+            const translated = await translateText(text, sl, tl);
+            output.textContent = translated;
+            translateBtn.disabled = false;
+            translateBtn.textContent = '🔄 Translate Now';
+        });
+
+        // Copy to clipboard
+        copyBtn.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(output.textContent);
+                copyBtn.textContent = '✅ Copied!';
+                copyBtn.style.background = '#34a853';
+                setTimeout(() => {
+                    copyBtn.textContent = '📋 Copy';
+                    copyBtn.style.background = '#4285f4';
+                }, 2000);
+            } catch (err) {
+                alert('Copy failed; select and copy manually.');
+            }
+        });
+
+        // Text-to-Speech
+        speakBtn.addEventListener('click', () => {
+            if (!output.textContent || output.textContent.includes('Translation will appear') || output.textContent.includes('failed')) {
+                alert('Nothing to speak or translate first.');
+                return;
+            }
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(output.textContent);
+                utterance.lang = targetLang.value;
+                utterance.rate = 0.9;
+                speechSynthesis.cancel(); // Stop any ongoing speech
+                speechSynthesis.speak(utterance);
+                speakBtn.textContent = '🔇 Speaking...';
+                utterance.onend = () => speakBtn.textContent = '🔊 Speak';
+            } else {
+                alert('Text-to-speech not supported in this browser.');
+            }
+        });
+
+        // Clear all
+        clearBtn.addEventListener('click', () => {
+            inputText.value = '';
+            output.textContent = 'Translation will appear here...';
+        });
+
+        // Enter key to translate
+        inputText.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                translateBtn.click();
+            }
+        });
+    </script>
+</body>
+</html>
